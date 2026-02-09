@@ -113,9 +113,14 @@ app.delete('/pokemon/:id', async (req, res) => {
 
 console.log('Server is set up. Ready to start listening on a port.');
 
-app.listen(3000, () => {
-  console.log('Server is running on http://localhost:3000');
-});
+const startServer = async () => {
+  await connectDB();
+  app.listen(3000, () => {
+    console.log('Server is running on http://localhost:3000');
+  });
+};
+
+startServer();
 
 // Récupérer le détail d'un Pokémon par son ID
 app.get('/pokemon/:id', async (req, res) => {
