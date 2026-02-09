@@ -16,40 +16,42 @@ connectDB();
 
 app.get('/pokemon', async (req, res) => {
     try {
-        const page = parseInt(req.query.page) || 1; // Page 1 par défaut
-        const limit = 20; 
-        const skip = (page - 1) * limit; // Calcul de combien on en saute
+        const page = parseInt(req.query.page, 10) || 1;
+        const limit = 20;
+        const skip = (page - 1) * limit;
 
-        // On récupère les Pokémon et le nombre total (pour savoir combien de pages il y a)
-        const pokemon = await pokemon.find()
+        // Récupération des Pokémon paginés
+        const pokemons = await pokemon.find()
             .sort({ id: 1 })
             .skip(skip)
             .limit(limit);
-        
+
+        // Nombre total de Pokémon
         const total = await pokemon.countDocuments();
 
         res.json({
-            page: page,
+            page,
             totalPages: Math.ceil(total / limit),
             count: total,
-            results: pokemon
+            results: pokemons
         });
     } catch (error) {
         res.status(500).json({ message: error.message });
     }
 });
 
+
 app.get('/pokemon/search/:name', async (req, res) => {
     try {
         const nameToSearch = req.params.name;
 
-        // On utilise une Regex pour ignorer majuscules/minuscules (ex: bulbasaur marchera pour Bulbasaur)
+        // Utilisatoin d'une Regex pour ignorer majuscules/minuscules
         const poke = await pokemon.findOne({ 
-            'name.english': { $regex: new RegExp(`^${nameToSearch}$`, 'i') } 
+            'name.english': { $regex: new RegExp(`^${nameToSearch}$`, 'i') }
         });
 
         if (!poke) {
-            return res.status(404).json({ message: "Pokémon non trouvé" });
+            return res.status(404).json({ message: "Pokemon not found" });
         }
         res.json(poke);
     } catch (error) {
@@ -87,7 +89,7 @@ app.put('/pokemon/:id', async (req, res) => {
         );
 
         if (!updatedPokemon) {
-            return res.status(404).json({ message: "Impossible de modifier : Pokémon introuvable" });
+            return res.status(404).json({ message: "Impossible modification : Pokemon not found" });
         }
         res.json(updatedPokemon);
     } catch (error) {
@@ -101,9 +103,9 @@ app.delete('/pokemon/:id', async (req, res) => {
         const result = await pokemon.findOneAndDelete({ id: id });
 
         if (!result) {
-            return res.status(404).json({ message: "Impossible de supprimer : Pokémon introuvable" });
+            return res.status(404).json({ message: "Impossible deletion : Pokemon not found" });
         }
-        res.json({ message: "Pokémon supprimé avec succès !" });
+        res.json({ message: "Pokemon deleted successfully!" });
     } catch (error) {
         res.status(500).json({ message: error.message });
     }
@@ -113,4 +115,19 @@ console.log('Server is set up. Ready to start listening on a port.');
 
 app.listen(3000, () => {
   console.log('Server is running on http://localhost:3000');
+});
+
+// Récupérer le détail d'un Pokémon par son ID
+app.get('/pokemon/:id', async (req, res) => {
+    try {
+        const id = parseInt(req.params.id, 10);
+        if (Number.isNaN(id)) return res.status(400).json({ message: 'Invalid id' });
+
+        const poke = await pokemon.findOne({ id: id });
+        if (!poke) return res.status(404).json({ message: 'Pokemon not found' });
+
+        res.json(poke);
+    } catch (error) {
+        res.status(500).json({ message: error.message });
+    }
 });
